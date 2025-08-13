@@ -13,6 +13,7 @@ interface BackendApplication {
   position?: string;
   fileName?: string;
   filePath?: string;
+  appliedDate?: string;
   created_at?: string;
   updated_at?: string;
   createdAt?: string;
@@ -45,6 +46,7 @@ export const applicationsAPI = {
         status: (item.status as ApplicationStatus) || 'Applied',
         fileName: item.fileName || item.resumeS3Key || 'resume.txt',
         filePath: item.filePath || item.resumeS3Key,
+        appliedDate: item.appliedDate,
         created_at: item.created_at || item.createdAt || new Date().toISOString(),
         updated_at: item.updated_at || item.updatedAt || new Date().toISOString(),
       } as Application;
@@ -220,12 +222,22 @@ export const documentsAPI = {
   // Get supporting documents
   getDocuments: async (applicationId: string): Promise<Document[]> => {
     const response = await api.get(`/applications/${applicationId}/documents`);
-    return response.data;
+    // Handle both direct array and wrapped object responses
+    const data = response.data.supportingDocuments || response.data;
+    return Array.isArray(data) ? data : [];
   },
 
   // Delete supporting document
   deleteDocument: async (applicationId: string, docId: string): Promise<void> => {
     await api.delete(`/applications/${applicationId}/documents/${docId}`);
+  },
+
+  // Download supporting document
+  downloadDocument: async (applicationId: string, docId: string): Promise<Blob> => {
+    const response = await api.get(`/applications/${applicationId}/documents/${docId}/download`, {
+      responseType: 'blob',
+    });
+    return response.data;
   },
 };
 
@@ -244,7 +256,9 @@ export const notesAPI = {
   // Get notes
   getNotes: async (applicationId: string): Promise<Note[]> => {
     const response = await api.get(`/applications/${applicationId}/notes`);
-    return response.data;
+    // Handle both direct array and wrapped object responses
+    const data = response.data.notes || response.data;
+    return Array.isArray(data) ? data : [];
   },
 
   // Update note

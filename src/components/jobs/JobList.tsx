@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import type { Application } from '../../types';
 import JobCard from './JobCard';
 import JobForm from './JobForm';
@@ -35,6 +36,7 @@ const JobList: React.FC<JobListProps> = ({ applications, onApplicationsUpdated }
       await applicationsAPI.delete(applicationId);
       console.log('Delete successful, refreshing list');
       onApplicationsUpdated();
+      toast.success('Job application deleted successfully!');
     } catch (err) {
       console.error('Delete failed:', err);
       const error = err as { response?: { data?: { message?: string }; status?: number }; message?: string };
@@ -43,14 +45,18 @@ const JobList: React.FC<JobListProps> = ({ applications, onApplicationsUpdated }
       if (error.response?.status === 404) {
         // If 404, the delete endpoint doesn't exist
         setError('Delete functionality is not yet implemented on the backend. The application may have already been removed or the delete endpoint is not available.');
+        toast.error('Delete functionality not available on backend');
         
         // Refresh the list to show current state
         console.log('Refreshing list due to 404 delete error');
         onApplicationsUpdated();
       } else if (error.message?.includes('not supported')) {
         setError('Delete operation is currently not supported by the backend. Please refresh the page to see current applications.');
+        toast.error('Delete operation not supported');
       } else {
-        setError(error.response?.data?.message || error.message || 'Failed to delete application. Please try refreshing the page.');
+        const errorMessage = error.response?.data?.message || error.message || 'Failed to delete application. Please try refreshing the page.';
+        setError(errorMessage);
+        toast.error('Failed to delete job application');
       }
     } finally {
       setLoading(false);

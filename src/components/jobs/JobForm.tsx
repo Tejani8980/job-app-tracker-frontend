@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { applicationsAPI } from '../../api/jobs';
 import type { Application, ApplicationFormData, ApplicationStatus } from '../../types';
 import './JobForm.css';
@@ -21,6 +22,7 @@ const JobForm: React.FC<JobFormProps> = ({
     companyName: application?.companyName || '',
     status: application?.status || 'Applied',
     fileName: application?.fileName || '',
+    appliedDate: application?.created_at ? new Date(application.created_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -45,6 +47,7 @@ const JobForm: React.FC<JobFormProps> = ({
         companyName: application.companyName || '',
         status: application.status || 'Applied',
         fileName: application.fileName || '',
+        appliedDate: application.created_at ? new Date(application.created_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
       });
     }
   }, [application]);
@@ -102,7 +105,6 @@ const JobForm: React.FC<JobFormProps> = ({
       setLoading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -119,10 +121,12 @@ const JobForm: React.FC<JobFormProps> = ({
         console.log('Attempting to update application with ID:', application.id);
         const updatedApplication = await applicationsAPI.update(application.id, submissionData);
         onApplicationUpdated?.(updatedApplication);
+        toast.success('Job application updated successfully!');
       } else {
         // Create new application
         const newApplication = await applicationsAPI.create(submissionData);
         onApplicationCreated?.(newApplication);
+        toast.success('Job application created successfully!');
       }
     } catch (err) {
       const error = err as { 
@@ -138,17 +142,19 @@ const JobForm: React.FC<JobFormProps> = ({
       if (error.response?.status === 404 && application) {
         setError('Edit operation is not supported by the backend. The update endpoint is not available. You can create a new application with these details instead by clicking "Create as New" below.');
         setEditFailed(true);
+        toast.error('Update operation not supported by backend');
       } else if (error.message?.includes('Update operation not supported')) {
         setError('Update functionality is not yet implemented on the backend. You can create a new application with these details instead.');
         setEditFailed(true);
+        toast.error('Update functionality not implemented');
       } else {
-        setError(
-          error.response?.data?.message || 
+        const errorMessage = error.response?.data?.message || 
           error.response?.data?.error || 
           error.message ||
-          'Failed to save job application'
-        );
+          'Failed to save job application';
+        setError(errorMessage);
         setEditFailed(false);
+        toast.error(application ? 'Failed to update job application' : 'Failed to create job application');
       }
     } finally {
       setLoading(false);
@@ -209,6 +215,22 @@ const JobForm: React.FC<JobFormProps> = ({
             </select>
           </div>
           
+          <div className="form-group">
+            <label htmlFor="appliedDate">Applied Date *</label>
+            <input
+              type="date"
+              id="appliedDate"
+              name="appliedDate"
+              value={formData.appliedDate}
+              onChange={handleChange}
+              max={new Date().toISOString().split('T')[0]}
+              required
+              disabled={loading}
+            />
+          </div>
+        </div>
+
+        <div className="form-row">
           <div className="form-group">
             <label htmlFor="fileName">Resume/Document</label>
             <input

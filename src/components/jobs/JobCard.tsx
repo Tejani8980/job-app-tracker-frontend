@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FiInfo, FiEdit, FiTrash2 } from 'react-icons/fi';
 import type { Application } from '../../types';
 import './JobCard.css';
 
@@ -39,7 +40,7 @@ const JobCard: React.FC<JobCardProps> = ({ application, onEdit, onDelete }) => {
         <div className="job-company">{application.companyName}</div>
         
         <div className="job-date">
-          Applied: {formatDate(application.created_at)}
+          Applied: {formatDate(application.appliedDate || application.created_at)}
         </div>
         
         {application.fileName && (
@@ -54,19 +55,19 @@ const JobCard: React.FC<JobCardProps> = ({ application, onEdit, onDelete }) => {
           onClick={handleViewDetails}
           className="action-button view"
         >
-          Details
+          <FiInfo /> Details
         </button>
         <button 
           onClick={() => onEdit(application)}
           className="action-button edit"
         >
-          Edit
+          <FiEdit /> Edit
         </button>
         <button 
           onClick={() => onDelete(application.id)}
           className="action-button delete"
         >
-          Delete
+          <FiTrash2 /> Delete
         </button>
       </div>
     </div>

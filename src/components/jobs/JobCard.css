@@ -118,6 +118,9 @@
   font-size: 0.85rem;
   transition: all 0.3s ease;
   background: white;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .action-button.view {

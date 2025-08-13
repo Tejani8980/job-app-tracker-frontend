@@ -16,6 +16,7 @@ export interface Application {
   status: ApplicationStatus;
   fileName?: string;
   filePath?: string;
+  appliedDate?: string; // When user actually applied to the job
   created_at: string;
   updated_at: string;
 }
@@ -68,11 +69,14 @@ export interface ApiError {
 
 export interface Document {
   id: string;
-  applicationId: string;
+  applicationId?: string;
   fileName: string;
-  filePath: string;
+  filePath?: string;
+  s3Key?: string;
+  url?: string;
   fileSize?: number;
-  uploadDate: string;
+  uploadDate?: string;  // Keep for backward compatibility
+  uploadedAt: string;   // New field from backend (required)
 }
 
 export interface Note {

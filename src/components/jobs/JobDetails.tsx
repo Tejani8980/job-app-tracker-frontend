@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { FiTrash2, FiEdit, FiPlus, FiX, FiEye, FiDownload } from 'react-icons/fi';
 import { applicationsAPI, documentsAPI, notesAPI } from '../../api/jobs';
 import type { Application, Document, Note, CreateNoteData } from '../../types';
 import './JobDetails.css';
@@ -35,8 +36,10 @@ const JobDetails: React.FC = () => {
     if (!id) return;
     
     try {
+      console.log('Loading documents for application ID:', id);
       const docs = await documentsAPI.getDocuments(id);
-      setDocuments(Array.isArray(docs) ? docs : []);
+      console.log('Received documents data:', docs);
+      setDocuments(docs);
     } catch (err) {
       console.warn('Documents endpoint not available or failed:', err);
       // Set empty array instead of throwing error
@@ -48,8 +51,10 @@ const JobDetails: React.FC = () => {
     if (!id) return;
     
     try {
+      console.log('Loading notes for application ID:', id);
       const notesData = await notesAPI.getNotes(id);
-      setNotes(Array.isArray(notesData) ? notesData : []);
+      console.log('Received notes data:', notesData);
+      setNotes(notesData);
     } catch (err) {
       console.warn('Notes endpoint not available or failed:', err);
       // Set empty array instead of throwing error
@@ -179,14 +184,64 @@ const JobDetails: React.FC = () => {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  const handleViewDocument = async (doc: Document) => {
+    if (!id) return;
+    
+    try {
+      // Try using the direct S3 URL if available
+      if (doc.url) {
+        window.open(doc.url, '_blank');
+        return;
+      }
+      
+      // Fallback to API download
+      const blob = await documentsAPI.downloadDocument(id, doc.id);
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+      // Clean up the blob URL after a delay to allow the browser to open it
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      console.error('Error viewing document:', err);
+      setError('Failed to view document');
+    }
+  };
+
+  const handleDownloadResume = async () => {
+    if (!application?.filePath) {
+      setError('No resume file available for download');
+      return;
+    }
+    
+    try {
+      const blob = await applicationsAPI.downloadResume(application.filePath);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = application.fileName || 'resume.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading resume:', err);
+      setError('Failed to download resume');
+    }
+  };
+
+  const formatDate = (dateString: string | undefined) => {
+    if (!dateString) return 'N/A';
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch (error) {
+      console.warn('Error formatting date:', dateString, error);
+      return 'Invalid date';
+    }
   };
 
   const getStatusClass = (status: string) => {
@@ -239,7 +294,7 @@ const JobDetails: React.FC = () => {
             })} 
             className="btn-primary"
           >
-            Edit Application
+            <FiEdit /> Edit Application
           </button>
         </div>
       </div>
@@ -276,7 +331,15 @@ const JobDetails: React.FC = () => {
             {application.fileName && (
               <div className="info-item">
                 <label>Resume:</label>
-                <span>{application.fileName}</span>
+                <div className="resume-info">
+                  <span>{application.fileName}</span>
+                  <button
+                    onClick={handleDownloadResume}
+                    className="btn-secondary-small"
+                  >
+                    <FiDownload /> Download
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -311,21 +374,31 @@ const JobDetails: React.FC = () => {
 
         {/* Documents List */}
         <div className="documents-list">
-          {!Array.isArray(documents) || documents.length === 0 ? (
+          {documents.length === 0 ? (
             <p>No supporting documents uploaded yet.</p>
           ) : (
             documents.map((doc) => (
               <div key={doc.id} className="document-item">
                 <div className="document-info">
                   <span className="document-name">{doc.fileName}</span>
-                  <span className="document-date">{formatDate(doc.uploadDate)}</span>
+                  <span className="document-date">
+                    {formatDate(doc.uploadedAt || doc.uploadDate)}
+                  </span>
                 </div>
-                <button
-                  onClick={() => handleDeleteDocument(doc.id)}
-                  className="btn-danger"
-                >
-                  Delete
-                </button>
+                <div className="document-actions">
+                  <button
+                    onClick={() => handleViewDocument(doc)}
+                    className="btn-secondary"
+                  >
+                    <FiEye /> View
+                  </button>
+                  <button
+                    onClick={() => handleDeleteDocument(doc.id)}
+                    className="btn-danger"
+                  >
+                    <FiTrash2 /> Delete
+                  </button>
+                </div>
               </div>
             ))
           )}
@@ -340,7 +413,7 @@ const JobDetails: React.FC = () => {
             onClick={() => setShowNoteForm(!showNoteForm)}
             className="btn-primary"
           >
-            {showNoteForm ? 'Cancel' : 'Add Note'}
+            {showNoteForm ? <><FiX /> Cancel</> : <><FiPlus /> Add Note</>}
           </button>
         </div>
 
@@ -391,7 +464,7 @@ const JobDetails: React.FC = () => {
 
         {/* Notes List */}
         <div className="notes-list">
-          {!Array.isArray(notes) || notes.length === 0 ? (
+          {notes.length === 0 ? (
             <p>No notes added yet.</p>
           ) : (
             notes.map((note) => (
@@ -405,7 +478,7 @@ const JobDetails: React.FC = () => {
                       onClick={() => handleDeleteNote(note.id)}
                       className="btn-danger-small"
                     >
-                      Delete
+                      <FiTrash2 /> Delete
                     </button>
                   </div>
                 </div>

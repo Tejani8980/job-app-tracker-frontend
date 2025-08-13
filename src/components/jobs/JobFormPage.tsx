@@ -63,10 +63,8 @@ const JobFormPage: React.FC = () => {
 
   const handleApplicationCreated = (newApplication: Application) => {
     console.log('Application created:', newApplication);
-    // Navigate to the details page of the newly created application
-    navigate(`/application/${newApplication.id}`, { 
-      state: { application: newApplication } 
-    });
+    // Navigate back to the dashboard after creating application
+    navigate('/dashboard');
   };
 
   const handleApplicationUpdated = (updatedApplication: Application) => {
