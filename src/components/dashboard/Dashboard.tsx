@@ -162,7 +162,7 @@ const Dashboard: React.FC = () => {
         <div className="header-content">
           <h1>Job Application Tracker</h1>
           <div className="header-actions">
-            <span>Welcome, {user?.firstName} {user?.lastName}!</span>
+            <span>Welcome, {user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.email?.split('@')[0] || 'User'}</span>
             <button onClick={logout} className="logout-button">
               Logout
             </button>
